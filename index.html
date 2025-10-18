@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>提肛运动跟练小助手</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --warm-gradient: radial-gradient(circle at 30% 30%, rgba(255, 190, 140, 0.6), rgba(255, 120, 80, 0.85) 45%, rgba(180, 45, 70, 0.95));
+      --cool-gradient: radial-gradient(circle at 70% 70%, rgba(140, 200, 255, 0.6), rgba(90, 130, 255, 0.82) 45%, rgba(40, 60, 180, 0.95));
+      --idle-gradient: radial-gradient(circle at center, rgba(200, 200, 255, 0.3), rgba(120, 90, 200, 0.6), rgba(40, 20, 80, 0.85));
+      --complete-gradient: radial-gradient(circle at center, rgba(255, 230, 160, 0.8), rgba(255, 150, 80, 0.8), rgba(90, 15, 120, 0.95));
+      --card-background: rgba(30, 20, 60, 0.45);
+      --card-border: rgba(255, 255, 255, 0.18);
+      --transition-speed: 1.2s;
+      --primary-text: #ffffff;
+      --secondary-text: rgba(255, 255, 255, 0.72);
+      --accent: #ffb347;
+      --accent-strong: #ff5f6d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+      background: var(--idle-gradient);
+      color: var(--primary-text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      transition: background var(--transition-speed) ease-in-out, filter 0.8s ease-in-out;
+      position: relative;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.08), transparent 55%),
+        radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.06), transparent 60%);
+      mix-blend-mode: screen;
+      pointer-events: none;
+      transition: opacity var(--transition-speed) ease-in-out;
+      opacity: 0.9;
+      z-index: 0;
+    }
+
+    body.state-contract {
+      background: var(--warm-gradient);
+    }
+
+    body.state-relax {
+      background: var(--cool-gradient);
+    }
+
+    body.state-contract::before {
+      opacity: 1;
+    }
+
+    body.state-relax::before {
+      opacity: 0.75;
+    }
+
+    body.state-paused {
+      filter: saturate(0.85);
+    }
+
+    body.state-complete {
+      background: var(--complete-gradient);
+    }
+
+    body.show-celebration {
+      overflow: hidden;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      width: min(960px, 100%);
+      padding: clamp(16px, 4vw, 48px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(16px, 2.5vw, 28px);
+    }
+
+    header.top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: clamp(1.6rem, 2.8vw, 2.8rem);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .title-group p {
+      margin: 0.2rem 0 0;
+      color: var(--secondary-text);
+      font-size: clamp(0.9rem, 1.6vw, 1.05rem);
+    }
+
+    .settings-button {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.55rem 1.25rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(20, 15, 50, 0.35);
+      color: var(--primary-text);
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform 0.3s ease, background 0.3s ease, border-color 0.3s ease;
+      backdrop-filter: blur(8px);
+    }
+
+    .settings-button:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .settings-button span {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    main.main-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(20px, 4vw, 40px);
+      padding: clamp(24px, 5vw, 60px) 0;
+    }
+
+    .breathing-zone {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .halo {
+      position: absolute;
+      width: clamp(280px, 48vw, 520px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle at center, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0));
+      filter: blur(8px);
+      animation: halo-pulse 6s ease-in-out infinite;
+      opacity: 0.6;
+    }
+
+    .breathing-lamp {
+      position: relative;
+      width: clamp(240px, 40vw, 420px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.45), rgba(120, 80, 200, 0.42), rgba(30, 20, 60, 0.95));
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45), 0 0 40px rgba(150, 120, 255, 0.45);
+      transition: transform var(--transition-speed) ease-in-out, background var(--transition-speed) ease-in-out,
+        box-shadow var(--transition-speed) ease-in-out, filter 0.8s ease-in-out;
+      overflow: hidden;
+    }
+
+    .breathing-lamp::before,
+    .breathing-lamp::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      inset: 12%;
+      background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.4) 0%, transparent 65%);
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .breathing-lamp::after {
+      inset: 0;
+      background: conic-gradient(from 0deg, rgba(255, 255, 255, 0.08), transparent 60%, rgba(255, 255, 255, 0.12));
+      animation: shimmer 5s linear infinite;
+      mix-blend-mode: screen;
+      opacity: 0.2;
+    }
+
+    .breathing-lamp.idle {
+      transform: scale(0.92);
+      filter: saturate(0.9);
+    }
+
+    .breathing-lamp.contracting {
+      transform: scale(0.78);
+      background: radial-gradient(circle at 50% 30%, rgba(255, 240, 200, 0.75), rgba(255, 120, 90, 0.8), rgba(130, 35, 65, 0.95));
+      box-shadow: 0 20px 70px rgba(255, 120, 80, 0.6), 0 0 80px rgba(255, 160, 120, 0.6);
+    }
+
+    .breathing-lamp.relaxing {
+      transform: scale(1.08);
+      background: radial-gradient(circle at 50% 30%, rgba(200, 240, 255, 0.75), rgba(110, 170, 255, 0.85), rgba(40, 70, 190, 0.9));
+      box-shadow: 0 20px 80px rgba(110, 200, 255, 0.65), 0 0 90px rgba(110, 160, 255, 0.6);
+    }
+
+    .breathing-lamp.completed {
+      transform: scale(1.12);
+      background: radial-gradient(circle at 50% 30%, rgba(255, 255, 200, 0.8), rgba(255, 160, 110, 0.85), rgba(120, 45, 150, 0.92));
+      box-shadow: 0 20px 90px rgba(255, 180, 120, 0.75), 0 0 110px rgba(255, 220, 160, 0.75);
+    }
+
+    .status-text {
+      font-size: clamp(1.1rem, 2vw, 1.6rem);
+      letter-spacing: 0.4em;
+      margin-bottom: 0.75rem;
+      text-transform: uppercase;
+    }
+
+    .timer-text {
+      font-size: clamp(2.6rem, 6vw, 4.6rem);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+    }
+
+    .phase-hint {
+      margin-top: 1rem;
+      font-size: clamp(0.95rem, 1.8vw, 1.1rem);
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    section.progress-section {
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(18px, 2vw, 24px);
+    }
+
+    .progress-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: clamp(14px, 2vw, 22px);
+    }
+
+    .stat-card {
+      background: var(--card-background);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: clamp(14px, 2.2vw, 20px);
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      backdrop-filter: blur(16px);
+      min-height: 92px;
+      transition: transform 0.4s ease, background 0.4s ease;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-4px);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .stat-card .label {
+      font-size: 0.85rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    .stat-card .value {
+      font-size: clamp(1.2rem, 2.4vw, 1.6rem);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    .overall-progress {
+      background: rgba(20, 15, 45, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 20px;
+      padding: clamp(16px, 2.5vw, 22px);
+      display: grid;
+      gap: 0.6rem;
+      backdrop-filter: blur(20px);
+    }
+
+    .overall-progress .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.95rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .progress-bar {
+      position: relative;
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      position: absolute;
+      inset: 0;
+      width: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, rgba(255, 170, 120, 0.95), rgba(110, 170, 255, 0.95));
+      transition: width 0.35s ease-in-out;
+    }
+
+    .progress-percent {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    section.controls-section {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(16px, 2.5vw, 24px);
+    }
+
+    .controls {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .controls button {
+      border-radius: 999px;
+      padding: 0.75rem 2.2rem;
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
+    }
+
+    .controls button.primary {
+      background: linear-gradient(135deg, #ffb347, #ff5f6d);
+      color: #1c0c24;
+      box-shadow: 0 15px 35px rgba(255, 120, 120, 0.45);
+    }
+
+    .controls button.primary:hover {
+      transform: translateY(-3px);
+      filter: brightness(1.1);
+    }
+
+    .controls button.secondary {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .controls button.secondary:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .controls button:disabled {
+      opacity: 0.56;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .settings-panel {
+      background: rgba(16, 12, 35, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 22px;
+      padding: 0 clamp(16px, 3vw, 28px);
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.6s ease, padding 0.6s ease;
+      backdrop-filter: blur(22px);
+    }
+
+    .settings-panel.open {
+      padding: clamp(18px, 3vw, 28px);
+      max-height: 520px;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: clamp(16px, 2.5vw, 24px);
+    }
+
+    .setting-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .setting-group label {
+      font-size: 0.9rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    .setting-group input[type="number"] {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 14px;
+      padding: 0.5rem 0.75rem;
+      color: #fff;
+      font-size: 1rem;
+      width: 100%;
+      transition: border 0.2s ease, background 0.2s ease;
+    }
+
+    .setting-group input[type="number"]:focus {
+      outline: none;
+      border-color: rgba(255, 183, 135, 0.85);
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 0.75rem 1rem;
+      margin-top: clamp(12px, 2vw, 20px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .toggle-row span {
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 0.9rem;
+      color: rgba(255, 255, 255, 0.75);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 54px;
+      height: 28px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      transition: background 0.3s ease;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 20px;
+      width: 20px;
+      left: 4px;
+      top: 4px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.3s ease;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .switch input:checked + .slider {
+      background: linear-gradient(135deg, #74ebd5, #acb6e5);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(26px);
+    }
+
+    #celebration {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 1.6rem;
+      background: rgba(10, 6, 26, 0.78);
+      backdrop-filter: blur(12px);
+      z-index: 10;
+      text-align: center;
+      padding: 20px;
+    }
+
+    #celebration.active {
+      display: flex;
+    }
+
+    #celebration p {
+      font-size: clamp(1.6rem, 3vw, 2.4rem);
+      letter-spacing: 0.1em;
+      color: #ffe7c2;
+      margin: 0;
+    }
+
+    .confetti-wrapper {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .confetti {
+      position: absolute;
+      width: 6px;
+      height: 16px;
+      opacity: 0;
+      background: linear-gradient(180deg, #ffb347, #ff5f6d);
+      animation: confetti-fall 2.6s ease-in-out infinite;
+    }
+
+    #celebration button {
+      border-radius: 999px;
+      padding: 0.7rem 1.8rem;
+      background: linear-gradient(135deg, #74ebd5, #acb6e5);
+      color: #0f1431;
+      border: none;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    #celebration button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(116, 235, 213, 0.35);
+    }
+
+    @keyframes shimmer {
+      0% {
+        transform: rotate(0deg);
+      }
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes halo-pulse {
+      0%,
+      100% {
+        transform: scale(0.95);
+        opacity: 0.6;
+      }
+      50% {
+        transform: scale(1.05);
+        opacity: 0.85;
+      }
+    }
+
+    @keyframes confetti-fall {
+      0% {
+        transform: translateY(-120%) rotate(0deg);
+        opacity: 0;
+      }
+      10% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(130%) rotate(260deg);
+        opacity: 0;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .controls button {
+        flex: 1 1 45%;
+        min-width: 140px;
+      }
+
+      .settings-button {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .breathing-lamp {
+        width: clamp(220px, 65vw, 320px);
+      }
+
+      .halo {
+        width: clamp(240px, 80vw, 360px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="state-idle">
+  <div class="app">
+    <header class="top-bar">
+      <div class="title-group">
+        <h1>提肛运动跟练小助手</h1>
+        <p>彩色呼吸灯与节奏提示，助你专注每一次收缩与放松</p>
+      </div>
+      <button id="settingsToggle" class="settings-button" type="button">
+        设置
+        <span>⚙️</span>
+      </button>
+    </header>
+
+    <main class="main-section">
+      <div class="breathing-zone">
+        <div class="halo"></div>
+        <div class="breathing-lamp idle" id="breathingLamp">
+          <div class="status-text" id="statusText">准备</div>
+          <div class="timer-text" id="timerText">05.0</div>
+          <div class="phase-hint" id="phaseHint">准备开始收缩</div>
+        </div>
+      </div>
+    </main>
+
+    <section class="progress-section">
+      <div class="progress-grid">
+        <div class="stat-card">
+          <div class="label">当前次数</div>
+          <div class="value" id="repInfo">第1次 / 共10次</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">当前组数</div>
+          <div class="value" id="groupInfo">第1组 / 共3组</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">已完成</div>
+          <div class="value" id="summaryInfo">0次 · 0组</div>
+        </div>
+      </div>
+      <div class="overall-progress">
+        <div class="label-row">
+          <span>总体进度</span>
+          <span class="progress-percent" id="overallPercent">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="controls-section">
+      <div class="controls">
+        <button id="startPauseButton" class="primary" type="button">开始</button>
+        <button id="resetButton" class="secondary" type="button">重置</button>
+      </div>
+      <div class="settings-panel" id="settingsPanel">
+        <div class="settings-grid">
+          <div class="setting-group">
+            <label for="contractInput">收缩时长（秒）</label>
+            <input id="contractInput" type="number" min="1" max="120" value="5" />
+          </div>
+          <div class="setting-group">
+            <label for="relaxInput">放松时长（秒）</label>
+            <input id="relaxInput" type="number" min="1" max="120" value="5" />
+          </div>
+          <div class="setting-group">
+            <label for="repsInput">每组次数</label>
+            <input id="repsInput" type="number" min="1" max="60" value="10" />
+          </div>
+          <div class="setting-group">
+            <label for="groupsInput">总组数</label>
+            <input id="groupsInput" type="number" min="1" max="30" value="3" />
+          </div>
+        </div>
+        <div class="toggle-row">
+          <span>音效提示</span>
+          <label class="switch">
+            <input id="soundToggle" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="celebration">
+    <div class="confetti-wrapper" aria-hidden="true"></div>
+    <p>🎉 恭喜完成全部训练！</p>
+    <button id="restartButton" type="button">再来一轮</button>
+  </div>
+
+  <script>
+    (function () {
+      const appState = {
+        contractDuration: 5,
+        relaxDuration: 5,
+        repsPerGroup: 10,
+        totalGroups: 3,
+        soundOn: true,
+        currentPhase: "idle",
+        isRunning: false,
+        timerId: null,
+        phaseStartTime: null,
+        phaseEndTime: null,
+        phaseDurationMs: 0,
+        remainingTimeMs: 0,
+        repsCompletedInGroup: 0,
+        groupsCompleted: 0,
+      };
+
+      const elements = {
+        body: document.body,
+        lamp: document.getElementById("breathingLamp"),
+        statusText: document.getElementById("statusText"),
+        timerText: document.getElementById("timerText"),
+        phaseHint: document.getElementById("phaseHint"),
+        repInfo: document.getElementById("repInfo"),
+        groupInfo: document.getElementById("groupInfo"),
+        summaryInfo: document.getElementById("summaryInfo"),
+        progressFill: document.getElementById("progressFill"),
+        percent: document.getElementById("overallPercent"),
+        startPause: document.getElementById("startPauseButton"),
+        reset: document.getElementById("resetButton"),
+        settingsToggle: document.getElementById("settingsToggle"),
+        settingsPanel: document.getElementById("settingsPanel"),
+        contractInput: document.getElementById("contractInput"),
+        relaxInput: document.getElementById("relaxInput"),
+        repsInput: document.getElementById("repsInput"),
+        groupsInput: document.getElementById("groupsInput"),
+        soundToggle: document.getElementById("soundToggle"),
+        celebration: document.getElementById("celebration"),
+        celebrationButton: document.getElementById("restartButton"),
+        confettiWrapper: document.querySelector(".confetti-wrapper"),
+      };
+
+      const audioEngine = (() => {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) {
+          return { play: () => {}, resume: () => {} };
+        }
+        const ctx = new AudioContextClass();
+        let unlocked = false;
+
+        function unlock() {
+          if (ctx.state === "suspended") {
+            ctx.resume();
+          }
+          unlocked = true;
+        }
+
+        function playTone({ frequency, duration = 0.25, volume = 0.24, type = "sine", delay = 0 }) {
+          const startTime = ctx.currentTime + delay;
+          const oscillator = ctx.createOscillator();
+          const gain = ctx.createGain();
+          oscillator.type = type;
+          oscillator.frequency.setValueAtTime(frequency, startTime);
+
+          gain.gain.setValueAtTime(0.0001, startTime);
+          gain.gain.linearRampToValueAtTime(volume, startTime + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+          oscillator.connect(gain).connect(ctx.destination);
+          oscillator.start(startTime);
+          oscillator.stop(startTime + duration + 0.05);
+        }
+
+        function play(type) {
+          if (!appState.soundOn) return;
+          unlock();
+          switch (type) {
+            case "contract":
+              playTone({ frequency: 540, duration: 0.22, volume: 0.2, type: "sine" });
+              playTone({ frequency: 760, duration: 0.18, delay: 0.18, volume: 0.16, type: "triangle" });
+              break;
+            case "relax":
+              playTone({ frequency: 360, duration: 0.32, volume: 0.18, type: "triangle" });
+              playTone({ frequency: 240, duration: 0.45, delay: 0.1, volume: 0.16, type: "sine" });
+              break;
+            case "group":
+              playTone({ frequency: 420, duration: 0.25, volume: 0.18, type: "square" });
+              playTone({ frequency: 560, duration: 0.25, delay: 0.14, volume: 0.18, type: "square" });
+              playTone({ frequency: 720, duration: 0.3, delay: 0.28, volume: 0.16, type: "triangle" });
+              break;
+            case "complete":
+              [0, 1, 2, 3, 4].forEach((step) => {
+                playTone({
+                  frequency: 520 + step * 120,
+                  duration: 0.22 + step * 0.04,
+                  delay: step * 0.15,
+                  volume: 0.22,
+                  type: step % 2 === 0 ? "sine" : "triangle",
+                });
+              });
+              playTone({ frequency: 880, duration: 0.55, delay: 0.3, volume: 0.2, type: "sine" });
+              break;
+            default:
+              break;
+          }
+        }
+
+        return {
+          play,
+          resume: unlock,
+        };
+      })();
+
+      function formatTime(ms) {
+        const clamped = Math.max(0, ms);
+        const seconds = clamped / 1000;
+        const whole = Math.floor(seconds);
+        const tenths = Math.floor((seconds - whole) * 10);
+        return `${String(whole).padStart(2, "0")}.${tenths}`;
+      }
+
+      function syncStateWithInputs() {
+        const contract = sanitizeNumber(elements.contractInput.value, 1, 120, 5);
+        const relax = sanitizeNumber(elements.relaxInput.value, 1, 120, 5);
+        const reps = sanitizeNumber(elements.repsInput.value, 1, 60, 10);
+        const groups = sanitizeNumber(elements.groupsInput.value, 1, 30, 3);
+
+        elements.contractInput.value = contract;
+        elements.relaxInput.value = relax;
+        elements.repsInput.value = reps;
+        elements.groupsInput.value = groups;
+
+        appState.contractDuration = contract;
+        appState.relaxDuration = relax;
+        appState.repsPerGroup = reps;
+        appState.totalGroups = groups;
+
+        if (appState.repsCompletedInGroup > reps) {
+          appState.repsCompletedInGroup = reps;
+        }
+        if (appState.groupsCompleted > groups) {
+          appState.groupsCompleted = Math.min(appState.groupsCompleted, groups);
+        }
+      }
+
+      function sanitizeNumber(value, min, max, fallback) {
+        const numeric = Number(value);
+        if (!Number.isFinite(numeric)) return fallback;
+        return Math.min(Math.max(Math.round(numeric), min), max);
+      }
+
+      function updatePhaseVisuals() {
+        const phaseClassMap = {
+          idle: "state-idle",
+          contract: "state-contract",
+          relax: "state-relax",
+          paused: "state-paused",
+          completed: "state-complete",
+        };
+        elements.body.classList.remove("state-idle", "state-contract", "state-relax", "state-paused", "state-complete");
+        const className = phaseClassMap[appState.currentPhase] || "state-idle";
+        elements.body.classList.add(className);
+
+        elements.lamp.classList.remove("idle", "contracting", "relaxing", "completed");
+        switch (appState.currentPhase) {
+          case "contract":
+            elements.lamp.classList.add("contracting");
+            break;
+          case "relax":
+            elements.lamp.classList.add("relaxing");
+            break;
+          case "completed":
+            elements.lamp.classList.add("completed");
+            break;
+          default:
+            elements.lamp.classList.add("idle");
+            break;
+        }
+      }
+
+      function updateTexts() {
+        const phaseTextMap = {
+          idle: "准备",
+          contract: "收缩",
+          relax: "放松",
+          paused: "暂停",
+          completed: "完成",
+        };
+        const hintMap = {
+          idle: "准备开始收缩",
+          contract: "保持发力，专注收紧",
+          relax: "深呼吸，逐步放松",
+          paused: "暂停中，继续保持呼吸",
+          completed: "做得好！准备庆祝",
+        };
+
+        const isPaused = !appState.isRunning && (appState.currentPhase === "contract" || appState.currentPhase === "relax");
+        const statusKey = isPaused ? "paused" : appState.currentPhase;
+
+        elements.statusText.textContent = phaseTextMap[statusKey] || "准备";
+        elements.phaseHint.textContent = hintMap[statusKey] || "准备开始";
+
+        let displayMs;
+        if (appState.currentPhase === "contract" || appState.currentPhase === "relax") {
+          displayMs = appState.remainingTimeMs;
+        } else if (appState.currentPhase === "completed") {
+          displayMs = 0;
+        } else {
+          displayMs = appState.contractDuration * 1000;
+        }
+        elements.timerText.textContent = formatTime(displayMs);
+
+        const totalReps = Math.max(1, appState.repsPerGroup * appState.totalGroups);
+        const repsCompleted = appState.groupsCompleted * appState.repsPerGroup + appState.repsCompletedInGroup;
+
+        let partial = 0;
+        if ((appState.currentPhase === "contract" || appState.currentPhase === "relax") && appState.phaseDurationMs > 0) {
+          const ratio = 1 - appState.remainingTimeMs / appState.phaseDurationMs;
+          const normalized = Math.min(Math.max(ratio, 0), 1);
+          partial = appState.currentPhase === "contract" ? normalized * 0.5 : 0.5 + normalized * 0.5;
+        }
+        if (appState.currentPhase === "completed") {
+          partial = 0;
+        }
+
+        let percentage = ((repsCompleted + partial) / totalReps) * 100;
+        if (appState.currentPhase === "completed") {
+          percentage = 100;
+        }
+        const clampedPercent = Math.min(100, Math.max(0, percentage));
+        elements.progressFill.style.width = `${clampedPercent}%`;
+        elements.percent.textContent = `${Math.round(clampedPercent)}%`;
+
+        const currentRepDisplay = (() => {
+          if (appState.repsPerGroup === 0) return 0;
+          if (appState.currentPhase === "completed") return appState.repsPerGroup;
+          if (appState.groupsCompleted >= appState.totalGroups) return appState.repsPerGroup;
+          const base = appState.repsCompletedInGroup;
+          if (base >= appState.repsPerGroup) {
+            return appState.repsPerGroup;
+          }
+          return Math.min(appState.repsPerGroup, base + 1);
+        })();
+
+        const currentGroupDisplay = (() => {
+          if (appState.totalGroups === 0) return 0;
+          if (appState.groupsCompleted >= appState.totalGroups) return appState.totalGroups;
+          return Math.max(1, appState.groupsCompleted + 1);
+        })();
+
+        const cappedReps = Math.min(repsCompleted, totalReps);
+        const cappedGroups = Math.min(appState.groupsCompleted, appState.totalGroups);
+
+        elements.repInfo.textContent = `第${Math.max(1, currentRepDisplay)}次 / 共${appState.repsPerGroup}次`;
+        elements.groupInfo.textContent = `第${Math.max(1, currentGroupDisplay)}组 / 共${appState.totalGroups}组`;
+        elements.summaryInfo.textContent = `${cappedReps}次 · ${cappedGroups}组`;
+
+        if (appState.currentPhase === "completed") {
+          elements.startPause.textContent = "再来一次";
+        } else if (appState.isRunning) {
+          elements.startPause.textContent = "暂停";
+        } else if (appState.currentPhase === "idle") {
+          elements.startPause.textContent = "开始";
+        } else {
+          elements.startPause.textContent = "继续";
+        }
+      }
+
+      function startPhase(phase, { fromPause = false, playSound = false, resetProgress = false } = {}) {
+        if (resetProgress) {
+          appState.repsCompletedInGroup = 0;
+          appState.groupsCompleted = 0;
+        }
+
+        const durationSeconds = phase === "contract" ? appState.contractDuration : appState.relaxDuration;
+        const durationMs = durationSeconds * 1000;
+        const now = Date.now();
+
+        appState.currentPhase = phase;
+        appState.phaseDurationMs = durationMs;
+
+        if (fromPause && appState.remainingTimeMs > 0) {
+          appState.phaseEndTime = now + appState.remainingTimeMs;
+          appState.phaseStartTime = now - (appState.phaseDurationMs - appState.remainingTimeMs);
+        } else {
+          appState.remainingTimeMs = durationMs;
+          appState.phaseStartTime = now;
+          appState.phaseEndTime = now + durationMs;
+        }
+
+        if (playSound) {
+          audioEngine.play(phase);
+        }
+
+        if (appState.timerId) {
+          clearInterval(appState.timerId);
+        }
+
+        appState.timerId = setInterval(tick, 50);
+        appState.isRunning = true;
+        updatePhaseVisuals();
+        elements.body.classList.remove("state-paused");
+        updateTexts();
+      }
+
+      function tick() {
+        if (!appState.phaseEndTime) return;
+        const now = Date.now();
+        appState.remainingTimeMs = Math.max(0, appState.phaseEndTime - now);
+        updateTexts();
+        if (appState.remainingTimeMs <= 0) {
+          completePhase();
+        }
+      }
+
+      function completePhase() {
+        if (appState.timerId) {
+          clearInterval(appState.timerId);
+          appState.timerId = null;
+        }
+        appState.isRunning = false;
+        appState.remainingTimeMs = 0;
+        updateTexts();
+
+        if (appState.currentPhase === "contract") {
+          startPhase("relax", { playSound: true });
+        } else if (appState.currentPhase === "relax") {
+          appState.repsCompletedInGroup += 1;
+          const completedRepsTotal = appState.groupsCompleted * appState.repsPerGroup + appState.repsCompletedInGroup;
+          elements.summaryInfo.textContent = `${completedRepsTotal}次 · ${appState.groupsCompleted}组`;
+
+          if (appState.repsCompletedInGroup >= appState.repsPerGroup) {
+            appState.groupsCompleted += 1;
+            appState.repsCompletedInGroup = 0;
+            audioEngine.play("group");
+
+            if (appState.groupsCompleted >= appState.totalGroups) {
+              concludeTraining();
+              return;
+            }
+          }
+          startPhase("contract", { playSound: true });
+        }
+      }
+
+      function concludeTraining() {
+        appState.currentPhase = "completed";
+        appState.isRunning = false;
+        appState.timerId = null;
+        updatePhaseVisuals();
+        updateTexts();
+        audioEngine.play("complete");
+        triggerCelebration();
+      }
+
+      function triggerCelebration() {
+        elements.body.classList.add("state-complete", "show-celebration");
+        if (elements.celebration) {
+          elements.celebration.classList.add("active");
+          if (elements.confettiWrapper && !elements.confettiWrapper.hasChildNodes()) {
+            const colors = ["#ffb347", "#ff5f6d", "#74ebd5", "#acb6e5", "#fbc2eb", "#a18cd1"];
+            const pieces = 60;
+            for (let i = 0; i < pieces; i++) {
+              const particle = document.createElement("span");
+              particle.className = "confetti";
+              particle.style.left = `${Math.random() * 100}%`;
+              particle.style.animationDelay = `${Math.random() * 1.5}s`;
+              particle.style.background = `linear-gradient(180deg, ${colors[i % colors.length]}, ${colors[(i + 2) % colors.length]})`;
+              particle.style.transform = `translateY(-120%) rotate(${Math.random() * 360}deg)`;
+              elements.confettiWrapper.appendChild(particle);
+            }
+          }
+        }
+      }
+
+      function pauseTraining() {
+        if (!appState.isRunning) return;
+        if (appState.timerId) {
+          clearInterval(appState.timerId);
+          appState.timerId = null;
+        }
+        appState.remainingTimeMs = Math.max(0, appState.phaseEndTime - Date.now());
+        appState.isRunning = false;
+        elements.body.classList.add("state-paused");
+        appState.currentPhase = appState.currentPhase === "contract" ? "contract" : "relax";
+        updateTexts();
+      }
+
+      function resumeTraining() {
+        if (appState.currentPhase === "completed") {
+          resetTraining();
+          startPhase("contract", { playSound: true, resetProgress: true });
+          return;
+        }
+        if (appState.currentPhase === "idle") {
+          startPhase("contract", { playSound: true, resetProgress: true });
+          return;
+        }
+        audioEngine.resume();
+        startPhase(appState.currentPhase, { fromPause: true });
+      }
+
+      function resetTraining() {
+        if (appState.timerId) {
+          clearInterval(appState.timerId);
+          appState.timerId = null;
+        }
+        syncStateWithInputs();
+        appState.isRunning = false;
+        appState.currentPhase = "idle";
+        appState.phaseStartTime = null;
+        appState.phaseEndTime = null;
+        appState.phaseDurationMs = appState.contractDuration * 1000;
+        appState.remainingTimeMs = 0;
+        appState.repsCompletedInGroup = 0;
+        appState.groupsCompleted = 0;
+
+        elements.body.classList.remove("state-paused", "state-contract", "state-relax", "state-complete", "show-celebration");
+        elements.body.classList.add("state-idle");
+        elements.lamp.classList.remove("contracting", "relaxing", "completed");
+        elements.lamp.classList.add("idle");
+
+        if (elements.celebration) {
+          elements.celebration.classList.remove("active");
+        }
+        if (elements.confettiWrapper) {
+          elements.confettiWrapper.innerHTML = "";
+        }
+
+        updateTexts();
+      }
+
+      function handleStartPause() {
+        if (appState.isRunning) {
+          pauseTraining();
+        } else {
+          audioEngine.resume();
+          if (appState.currentPhase === "idle") {
+            syncStateWithInputs();
+            startPhase("contract", { playSound: true, resetProgress: true });
+          } else if (appState.currentPhase === "completed") {
+            resetTraining();
+            startPhase("contract", { playSound: true, resetProgress: true });
+          } else {
+            resumeTraining();
+          }
+        }
+        updateTexts();
+      }
+
+      function handleSettingChange(type) {
+        return function (event) {
+          const value = sanitizeNumber(event.target.value, type === "group" ? 1 : 1, type === "duration" ? 120 : type === "rep" ? 60 : 30, type === "duration" ? 5 : type === "rep" ? 10 : 3);
+          event.target.value = value;
+          if (type === "duration" && event.target.id === "contractInput") {
+            appState.contractDuration = value;
+            if (appState.currentPhase === "contract" && appState.phaseDurationMs > 0) {
+              adjustCurrentPhaseDuration(value);
+            }
+          }
+          if (type === "duration" && event.target.id === "relaxInput") {
+            appState.relaxDuration = value;
+            if (appState.currentPhase === "relax" && appState.phaseDurationMs > 0) {
+              adjustCurrentPhaseDuration(value);
+            }
+          }
+          if (type === "rep") {
+            appState.repsPerGroup = value;
+            if (appState.repsCompletedInGroup > value) {
+              appState.repsCompletedInGroup = value;
+            }
+          }
+          if (type === "group") {
+            appState.totalGroups = value;
+            if (appState.groupsCompleted > value) {
+              appState.groupsCompleted = value;
+            }
+          }
+          updateTexts();
+        };
+      }
+
+      function adjustCurrentPhaseDuration(newSeconds) {
+        const now = Date.now();
+        const referenceStart = appState.phaseStartTime || now;
+        const elapsed = Math.max(0, now - referenceStart);
+        const newDurationMs = newSeconds * 1000;
+        const newRemaining = Math.max(0, newDurationMs - elapsed);
+        appState.phaseDurationMs = newDurationMs;
+        appState.remainingTimeMs = newRemaining;
+        appState.phaseStartTime = now - (newDurationMs - newRemaining);
+        appState.phaseEndTime = now + newRemaining;
+        if (newRemaining <= 0 && appState.isRunning) {
+          completePhase();
+        } else {
+          updateTexts();
+        }
+      }
+
+      function initEventListeners() {
+        elements.startPause.addEventListener("click", handleStartPause);
+        elements.reset.addEventListener("click", resetTraining);
+        elements.settingsToggle.addEventListener("click", () => {
+          elements.settingsPanel.classList.toggle("open");
+        });
+        elements.soundToggle.addEventListener("change", (event) => {
+          appState.soundOn = event.target.checked;
+        });
+        elements.contractInput.addEventListener("change", handleSettingChange("duration"));
+        elements.relaxInput.addEventListener("change", handleSettingChange("duration"));
+        elements.repsInput.addEventListener("change", handleSettingChange("rep"));
+        elements.groupsInput.addEventListener("change", handleSettingChange("group"));
+        elements.contractInput.addEventListener("blur", () => handleSettingChange("duration")({ target: elements.contractInput }));
+        elements.relaxInput.addEventListener("blur", () => handleSettingChange("duration")({ target: elements.relaxInput }));
+        elements.repsInput.addEventListener("blur", () => handleSettingChange("rep")({ target: elements.repsInput }));
+        elements.groupsInput.addEventListener("blur", () => handleSettingChange("group")({ target: elements.groupsInput }));
+        elements.celebrationButton.addEventListener("click", () => {
+          resetTraining();
+          startPhase("contract", { playSound: true, resetProgress: true });
+        });
+
+        window.addEventListener("visibilitychange", () => {
+          if (document.hidden && appState.isRunning) {
+            pauseTraining();
+          }
+        });
+      }
+
+      resetTraining();
+      initEventListeners();
+      updateTexts();
+    })();
+  </script>
+</body>
+</html>
